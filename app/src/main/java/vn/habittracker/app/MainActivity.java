@@ -51,14 +51,14 @@ public class MainActivity extends Activity {
 
     private class ReminderBridge {
         @JavascriptInterface
-        public void scheduleReminder(String date, String time, String message) {
-            ReminderScheduler.schedule(MainActivity.this, date, time, message);
+        public void scheduleReminder(String date, String reminderId, String time, String message) {
+            ReminderScheduler.schedule(MainActivity.this, date, reminderId, time, message);
             runOnUiThread(() -> requestNotificationPermissionIfNeeded());
         }
 
         @JavascriptInterface
-        public void cancelReminder(String date) {
-            ReminderScheduler.cancel(MainActivity.this, date);
+        public void cancelReminder(String date, String reminderId) {
+            ReminderScheduler.cancel(MainActivity.this, date, reminderId);
         }
     }
 
