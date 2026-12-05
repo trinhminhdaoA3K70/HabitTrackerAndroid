@@ -62,7 +62,11 @@ final class ReminderScheduler {
     static void scheduleAll(Context context) {
         for (String key : context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getAll().keySet()) {
             if (!key.startsWith(PREFIX)) continue;
-            String scheduleKey = key.substring(PREFIX.length());\n            int split = scheduleKey.lastIndexOf(":");\n            if (split < 0) continue;\n            String date = scheduleKey.substring(0, split);\n            String reminderId = scheduleKey.substring(split + 1);
+            String scheduleKey = key.substring(PREFIX.length());
+            int split = scheduleKey.lastIndexOf(":");
+            if (split < 0) continue;
+            String date = scheduleKey.substring(0, split);
+            String reminderId = scheduleKey.substring(split + 1);
             String stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, null);
             if (stored == null) continue;
             try {
@@ -88,7 +92,8 @@ final class ReminderScheduler {
     private static PendingIntent pendingIntent(Context context, String date, String reminderId, String message) {
         Intent intent = new Intent(context, ReminderReceiver.class);
         intent.setAction(ACTION_REMINDER);
-        intent.putExtra("date", date);\n        intent.putExtra("reminderId", reminderId);
+        intent.putExtra("date", date);
+        intent.putExtra("reminderId", reminderId);
         intent.putExtra("message", message);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
