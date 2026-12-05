@@ -1,7 +1,11 @@
 package vn.habittracker.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -9,10 +13,10 @@ import android.webkit.WebViewClient;
 import android.graphics.Color;
 import android.view.View;
 import android.view.Window;
-import android.view.WindowManager;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private static final int NOTIFICATION_PERMISSION_REQUEST = 1401;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -32,9 +36,30 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
+        webView.addJavascriptInterface(new ReminderBridge(), "Android");
         setContentView(webView);
         if (savedInstanceState == null) webView.loadUrl("file:///android_asset/index.html");
         else webView.restoreState(savedInstanceState);
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST);
+        }
+    }
+
+    private class ReminderBridge {
+        @JavascriptInterface
+        public void scheduleReminder(String date, String time, String message) {
+            ReminderScheduler.schedule(MainActivity.this, date, time, message);
+            runOnUiThread(() -> requestNotificationPermissionIfNeeded());
+        }
+
+        @JavascriptInterface
+        public void cancelReminder(String date) {
+            ReminderScheduler.cancel(MainActivity.this, date);
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
