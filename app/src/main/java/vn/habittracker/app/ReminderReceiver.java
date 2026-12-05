@@ -17,6 +17,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         String message = intent.getStringExtra("message");
         String date = intent.getStringExtra("date");
+        String reminderId = intent.getStringExtra("reminderId");
         if (message == null || message.trim().isEmpty()) message = "Mở Habit Tracker để xem ghi chú ngày hôm nay.";
 
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -36,7 +37,8 @@ public class ReminderReceiver extends BroadcastReceiver {
         openApp.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent contentIntent = PendingIntent.getActivity(context, date == null ? 0 : date.hashCode(), openApp, flags);
+        int notificationId = ((date == null ? "" : date) + ":" + (reminderId == null ? "" : reminderId)).hashCode();
+        PendingIntent contentIntent = PendingIntent.getActivity(context, notificationId, openApp, flags);
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(context, CHANNEL_ID)
@@ -49,6 +51,6 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setContentIntent(contentIntent)
                 .setAutoCancel(true)
                 .build();
-        manager.notify(date == null ? 0 : date.hashCode(), notification);
+        manager.notify(notificationId, notification);
     }
 }
