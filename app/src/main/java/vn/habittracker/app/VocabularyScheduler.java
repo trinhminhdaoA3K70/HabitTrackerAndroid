@@ -8,6 +8,7 @@ import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import java.util.Calendar;
 import java.util.Locale;
@@ -45,14 +46,14 @@ final class VocabularyScheduler {
 
     private static void scheduleNext(Context context, int slot, boolean findToday) {
         try {
-            JSONObject prefs = new JSONObject(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(TIMES, "[]"));
+            JSONArray prefs = new JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(TIMES, "[]"));
             JSONArray words = new JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(WORDS, "[]"));
             if (slot >= words.length() || words.length() == 0) return;
             JSONObject word = words.getJSONObject(wordIndex(words.length(), slot));
             String english = word.optString("english", "").trim();
             String meaning = word.optString("meaning", "").trim();
             if (english.isEmpty() || meaning.isEmpty()) return;
-            String time = prefs.optString(String.valueOf(slot), new String[]{"06:00","11:00","17:00","22:00"}[slot]);
+            String time = prefs.optString(slot, new String[]{"06:00","11:00","17:00","22:00"}[slot]);
             String[] hm = time.split(":");
             int hour = Integer.parseInt(hm[0]), minute = Integer.parseInt(hm[1]);
             if (hour < 6 || hour > 23 || minute < 0 || minute > 59) return;
