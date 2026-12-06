@@ -45,10 +45,27 @@ public class MainActivity extends Activity {
     }
 
     private void requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST);
+        if (Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        android.content.SharedPreferences prefs = getSharedPreferences("vocabulary_reminders", MODE_PRIVATE);
+        if (prefs.getBoolean("notification_permission_asked", false)) {
+            showNotificationPermissionHelp();
+            return;
         }
+        prefs.edit().putBoolean("notification_permission_asked", true).apply();
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == NOTIFICATION_PERMISSION_REQUEST
+                && (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED))
+            showNotificationPermissionHelp();
+    }
+
+    private void showNotificationPermissionHelp() {
+        if (webView != null) webView.post(() -> webView.evaluateJavascript(
+                "if(window.showNotificationPermissionHelp)window.showNotificationPermissionHelp()", null));
     }
 
     private class ReminderBridge {
