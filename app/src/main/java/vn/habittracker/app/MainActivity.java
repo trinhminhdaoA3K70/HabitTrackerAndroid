@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.content.Intent;
+import org.json.JSONObject;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -34,7 +36,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(false);
         settings.setSupportZoom(false);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() { @Override public void onPageFinished(WebView view, String url) { super.onPageFinished(view, url); deliverVocabularyIntent(getIntent()); } });
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new ReminderBridge(), "Android");
         setContentView(webView);
@@ -57,10 +59,19 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setVocabularyConfig(boolean enabled, String timesJson, String wordsJson) {
+            VocabularyScheduler.configure(MainActivity.this, enabled, timesJson, wordsJson);
+            runOnUiThread(() -> requestNotificationPermissionIfNeeded());
+        }
+
         public void cancelReminder(String date, String reminderId) {
             ReminderScheduler.cancel(MainActivity.this, date, reminderId);
         }
     }
+
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); deliverVocabularyIntent(intent); }
+
+    private void deliverVocabularyIntent(Intent intent) { if (webView == null || intent == null || !intent.hasExtra("vocab_word")) return; String word=intent.getStringExtra("vocab_word"), meaning=intent.getStringExtra("vocab_meaning"); try { webView.evaluateJavascript("showVocabularyWord("+JSONObject.quote(word)+","+JSONObject.quote(meaning)+")", null); } catch (Exception ignored) {} intent.removeExtra("vocab_word"); intent.removeExtra("vocab_meaning"); }
 
     @Override protected void onSaveInstanceState(Bundle outState) {
         if (webView != null) webView.saveState(outState);
