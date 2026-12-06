@@ -8,10 +8,10 @@ import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.json.JSONArray;
 
+import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Locale;
+import java.util.List;
 
 final class VocabularyScheduler {
     static final String PREFS = "vocabulary_reminders";
@@ -46,45 +46,59 @@ final class VocabularyScheduler {
 
     private static void scheduleNext(Context context, int slot, boolean findToday) {
         try {
-            JSONArray prefs = new JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(TIMES, "[]"));
-            JSONArray words = new JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(WORDS, "[]"));
-            if (slot >= words.length() || words.length() == 0) return;
-            JSONObject word = words.getJSONObject(wordIndex(words.length(), slot));
-            String english = word.optString("english", "").trim();
-            String meaning = word.optString("meaning", "").trim();
-            if (english.isEmpty() || meaning.isEmpty()) return;
-            String time = prefs.optString(slot, new String[]{"06:00","11:00","17:00","22:00"}[slot]);
+            android.content.SharedPreferences saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            JSONArray prefs = new JSONArray(saved.getString(TIMES, "[]"));
+            JSONArray allWords = new JSONArray(saved.getString(WORDS, "[]"));
+            List<JSONObject> words = new ArrayList<>();
+            for (int i = 0; i < allWords.length(); i++) {
+                JSONObject candidate = allWords.optJSONObject(i);
+                if (candidate != null && !candidate.optString("english", "").trim().isEmpty()
+                        && !candidate.optString("meaning", "").trim().isEmpty()) words.add(candidate);
+            }
+            int eligible = Math.min(4, words.size());
+            if (slot >= eligible) return;
+
+            String time = prefs.optString(slot, new String[]{"06:00", "11:00", "17:00", "22:00"}[slot]);
             String[] hm = time.split(":");
+            if (hm.length != 2) return;
             int hour = Integer.parseInt(hm[0]), minute = Integer.parseInt(hm[1]);
             if (hour < 6 || hour > 23 || minute < 0 || minute > 59) return;
+
             Calendar when = Calendar.getInstance();
-            when.set(Calendar.HOUR_OF_DAY, hour); when.set(Calendar.MINUTE, minute);
-            when.set(Calendar.SECOND, 0); when.set(Calendar.MILLISECOND, 0);
+            when.set(Calendar.HOUR_OF_DAY, hour);
+            when.set(Calendar.MINUTE, minute);
+            when.set(Calendar.SECOND, 0);
+            when.set(Calendar.MILLISECOND, 0);
             if (!findToday || when.getTimeInMillis() <= System.currentTimeMillis()) when.add(Calendar.DAY_OF_YEAR, 1);
+            JSONObject word = words.get(wordIndex(words.size(), slot, when));
+            String english = word.optString("english", "").trim();
+            String meaning = word.optString("meaning", "").trim();
+
             Intent intent = new Intent(context, VocabularyReceiver.class).setAction(ACTION)
                     .putExtra("slot", slot).putExtra("word", english).putExtra("meaning", meaning);
             PendingIntent pi = pending(context, slot, intent);
             AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             if (alarm != null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pi);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+                    alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pi);
                 else alarm.set(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pi);
             }
         } catch (Exception ignored) {}
     }
 
-    static int wordIndex(int count, int slot) {
-        Calendar c=Calendar.getInstance();
-        long day=c.get(Calendar.DAY_OF_YEAR)+(long)(c.get(Calendar.YEAR)-2000)*366L;
-        int eligible=Math.min(4,count);
-        return (int)((Math.floorMod(day*eligible, count)+slot)%count);
+    static int wordIndex(int count, int slot, Calendar date) {
+        long day = date.get(Calendar.DAY_OF_YEAR) + (long) (date.get(Calendar.YEAR) - 2000) * 366L;
+        int eligible = Math.min(4, count);
+        return (int) ((Math.floorMod(day * eligible, count) + slot) % count);
     }
 
-    private static PendingIntent pending(Context c,int slot) {
-        return pending(c,slot,new Intent(c,VocabularyReceiver.class).setAction(ACTION).putExtra("slot",slot));
+    private static PendingIntent pending(Context c, int slot) {
+        return pending(c, slot, new Intent(c, VocabularyReceiver.class).setAction(ACTION).putExtra("slot", slot));
     }
-    private static PendingIntent pending(Context c,int slot,Intent i) {
-        int flags=PendingIntent.FLAG_UPDATE_CURRENT;
-        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.M) flags|=PendingIntent.FLAG_IMMUTABLE;
-        return PendingIntent.getBroadcast(c,100+slot,i,flags);
+
+    private static PendingIntent pending(Context c, int slot, Intent i) {
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(c, 100 + slot, i, flags);
     }
 }
