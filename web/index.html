@@ -40,7 +40,7 @@ function webTick(){
   const count=Math.min(4,valid.length),day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
   for(let slot=0;slot<count;slot++)if(times[slot]===clock){const w=valid[(day*count+slot)%valid.length],key='web-vocab-sent-'+date+'-'+slot;webNotify('Từ vựng tiếng Anh mỗi ngày',w.english+'\nNghĩa: '+w.meaning,key,w.english,w.meaning)}
  }
- const records=window.webHabitNotes||{};
+ let records={};try{records=JSON.parse(localStorage.getItem('habit-tracker-notes-v2')||'{}')}catch(e){}window.webHabitNotes=records;
  (records[date]||[]).forEach(n=>{if(n&&n.remind&&n.time===clock&&String(n.text||'').trim())webNotify('Habit Tracker',n.text,'web-note-sent-'+date+'-'+n.id)});
 }
 function webAskPermission(){
@@ -51,9 +51,9 @@ function webAskPermission(){
 window.Android={
  scheduleReminder(date,id,time,message){
   const notes=JSON.parse(localStorage.getItem('habit-tracker-notes-v2')||'{}');window.webHabitNotes=notes;
-  webAskPermission();
+  webAskPermission();webTick();
  },
- cancelReminder(date,id){},
+ cancelReminder(date,id){try{window.webHabitNotes=JSON.parse(localStorage.getItem('habit-tracker-notes-v2')||'{}')}catch(e){}webTick()},
  setVocabularyConfig(enabled,timesJson,wordsJson){
   localStorage.setItem('habit-vocab-enabled',String(enabled));
   localStorage.setItem('habit-vocab-times',timesJson);
